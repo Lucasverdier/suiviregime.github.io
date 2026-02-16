@@ -1,0 +1,930 @@
+html_content = r"""<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1220" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Suivi du poids</title>
+
+  <style>
+    :root{
+      --bg:#0b1220;
+      --muted:#93a4c7;
+      --text:#e9efff;
+      --accent:#6ae4ff;
+      --danger:#ff6a88;
+      --ok:#7CFF9B;
+      --warn:#ffd66a;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius: 18px;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      background:
+        radial-gradient(1200px 800px at 20% 0%, rgba(106,228,255,.18), transparent 55%),
+        radial-gradient(900px 700px at 95% 20%, rgba(124,255,155,.12), transparent 60%),
+        var(--bg);
+      color:var(--text);
+      -webkit-font-smoothing: antialiased;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+
+    /* App container */
+    .phone{
+      max-width: 420px;
+      margin: 0 auto;
+      min-height: 100%;
+      padding: 18px 14px 28px;
+    }
+
+    .topbar{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      padding: 8px 6px 14px;
+    }
+    .title{display:flex; flex-direction:column; gap:2px}
+    .title h1{font-size:18px; margin:0; letter-spacing:.2px}
+    .title .sub{font-size:12px; color:var(--muted)}
+
+    .pill{
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.06);
+      padding:8px 10px;
+      border-radius:999px;
+      font-size:12px;
+      color:var(--muted);
+      display:flex;
+      align-items:center;
+      gap:8px;
+      user-select:none;
+    }
+    .dot{
+      width:8px;height:8px;border-radius:50%;
+      background:var(--accent);
+      box-shadow:0 0 18px rgba(106,228,255,.5)
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap:12px;
+    }
+
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+      border: 1px solid rgba(255,255,255,.10);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .card .hd{
+      padding:14px 14px 8px;
+      display:flex;
+      align-items:flex-end;
+      justify-content:space-between;
+      gap:10px;
+    }
+    .card .hd h2{
+      margin:0;
+      font-size:14px;
+      color: #dbe6ff;
+      letter-spacing:.2px;
+    }
+    .card .hd small{color:var(--muted)}
+    .card .bd{padding: 0 14px 14px}
+
+    /* Stats */
+    .stats{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:10px;
+      padding: 0 14px 14px;
+    }
+    @media (min-width: 380px){
+      .stats{ grid-template-columns: 1fr 1fr 1fr 1fr; }
+    }
+    .stat{
+      background: rgba(0,0,0,.22);
+      border: 1px solid rgba(255,255,255,.10);
+      border-radius: 14px;
+      padding:10px;
+      min-height:64px;
+    }
+    .stat .k{font-size:11px;color:var(--muted);margin-bottom:6px}
+    .stat .v{font-size:16px;font-weight:750}
+    .stat .t{font-size:11px;color:var(--muted);margin-top:4px}
+    .delta.up{color:var(--danger)}
+    .delta.down{color:var(--ok)}
+    .delta.flat{color:var(--muted)}
+
+    /* Form */
+    .form{
+      display:flex;
+      gap:10px;
+      align-items:stretch;
+      margin-top:10px;
+    }
+    .field{
+      flex:1;
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+    }
+    label{font-size:11px;color:var(--muted)}
+    input{
+      width:100%;
+      padding:12px 12px;
+      border-radius: 14px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(0,0,0,.25);
+      color: var(--text);
+      outline:none;
+      font-size:15px;
+    }
+    input:focus{
+      border-color: rgba(106,228,255,.5);
+      box-shadow: 0 0 0 4px rgba(106,228,255,.12)
+    }
+
+    .btn{
+      border:0;
+      border-radius: 14px;
+      padding: 12px 12px;
+      background: linear-gradient(180deg, rgba(106,228,255,.95), rgba(106,228,255,.65));
+      color:#06101c;
+      font-weight:850;
+      cursor:pointer;
+      min-width:110px;
+      box-shadow: 0 12px 22px rgba(106,228,255,.18);
+    }
+    .btn:active{transform: translateY(1px)}
+    .btn.secondary{
+      background: rgba(255,255,255,.08);
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,.12);
+      box-shadow:none;
+      font-weight:650;
+    }
+    .btn.danger{
+      background: rgba(255,106,136,.18);
+      border: 1px solid rgba(255,106,136,.35);
+      color: #ffd7df;
+      box-shadow:none;
+    }
+
+    /* Chart */
+    canvas{width:100%; height:160px; display:block;}
+
+    /* History list */
+    .list{
+      margin-top:8px;
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+      max-height: 300px;
+      overflow:auto;
+      padding-right:4px;
+    }
+    .row{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      padding:10px 10px;
+      background: rgba(0,0,0,.20);
+      border:1px solid rgba(255,255,255,.10);
+      border-radius: 14px;
+    }
+    .row .left{display:flex; flex-direction:column; gap:2px}
+    .row .date{font-size:12px;color:var(--muted)}
+    .row .w{font-size:15px;font-weight:900}
+    .row .actions{display:flex; gap:8px}
+
+    .iconbtn{
+      background: rgba(255,255,255,.08);
+      border:1px solid rgba(255,255,255,.12);
+      color:var(--text);
+      border-radius:12px;
+      padding:8px 10px;
+      cursor:pointer;
+      font-size:12px;
+    }
+    .iconbtn:hover{border-color: rgba(106,228,255,.35)}
+
+    .hint{
+      font-size:12px;
+      color: var(--muted);
+      line-height:1.35;
+      margin-top:10px;
+    }
+    .footer{
+      margin-top:14px;
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+
+    /* Toast */
+    .toast{
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      background: rgba(18,26,43,.95);
+      border:1px solid rgba(255,255,255,.14);
+      padding:10px 12px;
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      color: var(--text);
+      font-size: 12px;
+      opacity: 0;
+      pointer-events:none;
+      transition: opacity .25s ease;
+      max-width: 92vw;
+      width: 420px;
+    }
+    .toast.show{opacity:1}
+
+    /* --- IMC --- */
+    .badge{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:8px 10px;
+      border-radius: 999px;
+      font-size:12px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(0,0,0,.22);
+      color: var(--text);
+    }
+    .badge.under{ border-color: rgba(106,228,255,.45); box-shadow: 0 0 0 4px rgba(106,228,255,.08); }
+    .badge.normal{ border-color: rgba(124,255,155,.45); box-shadow: 0 0 0 4px rgba(124,255,155,.08); }
+    .badge.over{ border-color: rgba(255,214,106,.45); box-shadow: 0 0 0 4px rgba(255,214,106,.08); }
+    .badge.obese{ border-color: rgba(255,106,136,.45); box-shadow: 0 0 0 4px rgba(255,106,136,.08); }
+
+    .imcWrap{
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: rgba(0,0,0,.18);
+    }
+    .imcTop{
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-start;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+    .imcMuted{font-size:12px;color:var(--muted);margin-bottom:4px}
+    .imcLine{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+    .imcBig{font-size:18px;font-weight:950}
+    .imcNote{font-size:12px;color:var(--muted);max-width: 180px}
+
+    .imcBar{
+      position: relative;
+      height: 14px;
+      border-radius: 999px;
+      overflow:hidden;
+      border: 1px solid rgba(255,255,255,.12);
+      margin-top: 10px;
+      background:
+        linear-gradient(90deg,
+          rgba(106,228,255,.85) 0%,
+          rgba(106,228,255,.85) 20%,
+          rgba(124,255,155,.85) 20%,
+          rgba(124,255,155,.85) 52%,
+          rgba(255,214,106,.85) 52%,
+          rgba(255,214,106,.85) 72%,
+          rgba(255,106,136,.85) 72%,
+          rgba(255,106,136,.85) 100%);
+    }
+    .imcMarker{
+      position:absolute;
+      top:-7px;
+      width:0;
+      height:28px;
+      left:50%;
+    }
+    .imcMarker::before{
+      content:"";
+      position:absolute;
+      left:-1px;
+      top:0;
+      width:2px;
+      height:28px;
+      background: rgba(233,239,255,.95);
+      border-radius:2px;
+      box-shadow: 0 0 18px rgba(233,239,255,.25);
+    }
+    .imcMarker::after{
+      content:"";
+      position:absolute;
+      left:-7px;
+      top:-2px;
+      width:14px;
+      height:14px;
+      border-radius:999px;
+      background: rgba(18,26,43,.95);
+      border:1px solid rgba(255,255,255,.16);
+      box-shadow: var(--shadow);
+    }
+    .imcScale{
+      margin-top: 8px;
+      display:flex;
+      justify-content:space-between;
+      font-size:11px;
+      color: var(--muted);
+    }
+
+    /* small polish */
+    ::-webkit-scrollbar{width:10px}
+    ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.10);border-radius:999px}
+    ::-webkit-scrollbar-track{background:transparent}
+  </style>
+</head>
+
+<body>
+  <div class="phone">
+    <header class="topbar">
+      <div class="title">
+        <h1>Suivi du poids</h1>
+        <div class="sub" id="subtitle">—</div>
+      </div>
+
+      <div class="pill" title="Données stockées sur ton appareil (localStorage)">
+        <span class="dot"></span>
+        <span>Local</span>
+      </div>
+    </header>
+
+    <main class="grid">
+      <!-- SUMMARY -->
+      <section class="card">
+        <div class="hd">
+          <h2>Résumé</h2>
+          <small id="lastUpdate">—</small>
+        </div>
+
+        <div class="stats">
+          <div class="stat">
+            <div class="k">Dernier</div>
+            <div class="v" id="sLast">—</div>
+            <div class="t" id="sLastDate">—</div>
+          </div>
+
+          <div class="stat">
+            <div class="k">Δ depuis 1ère</div>
+            <div class="v" id="sDelta">—</div>
+            <div class="t" id="sDeltaHint">—</div>
+          </div>
+
+          <div class="stat">
+            <div class="k">Moyenne 7</div>
+            <div class="v" id="sAvg7">—</div>
+            <div class="t">dernières entrées</div>
+          </div>
+
+          <div class="stat">
+            <div class="k">IMC</div>
+            <div class="v" id="sBmi">—</div>
+            <div class="t" id="sBmiHint">—</div>
+          </div>
+        </div>
+
+        <div class="bd">
+          <canvas id="chart" width="800" height="320" aria-label="Graphique du poids"></canvas>
+
+          <div class="form">
+            <div class="field">
+              <label for="date">Date</label>
+              <input id="date" type="date" />
+            </div>
+
+            <div class="field">
+              <label for="weight">Poids (kg)</label>
+              <input id="weight" type="number" step="0.1" inputmode="decimal" placeholder="ex: 70.0" />
+            </div>
+
+            <button class="btn" id="addBtn">Ajouter</button>
+          </div>
+
+          <!-- BMI BLOCK -->
+          <div class="imcWrap" aria-label="IMC">
+            <div class="imcTop">
+              <div>
+                <div class="imcMuted">Ton IMC (taille: 1,79 m)</div>
+                <div class="imcLine">
+                  <div class="imcBig" id="bmiBig">—</div>
+                  <div class="badge" id="bmiBadge">—</div>
+                </div>
+              </div>
+              <div class="imcNote" id="bmiNote">—</div>
+            </div>
+
+            <div class="imcBar">
+              <div class="imcMarker" id="bmiMarker" style="left:50%"></div>
+            </div>
+            <div class="imcScale">
+              <span>15</span><span>18,5</span><span>25</span><span>30</span><span>40</span>
+            </div>
+          </div>
+
+          <p class="hint">
+            💡 Astuce : mesure-toi à heure fixe (matin, après toilettes, avant petit-déj) pour un suivi plus cohérent.
+          </p>
+        </div>
+      </section>
+
+      <!-- HISTORY -->
+      <section class="card">
+        <div class="hd">
+          <h2>Historique</h2>
+          <small id="count">0 entrées</small>
+        </div>
+
+        <div class="bd">
+          <div class="list" id="list"></div>
+
+          <div class="footer">
+            <button class="btn secondary" id="exportBtn">Exporter JSON</button>
+            <button class="btn secondary" id="importBtn">Importer JSON</button>
+            <button class="btn danger" id="clearBtn">Tout effacer</button>
+            <input id="file" type="file" accept="application/json" hidden />
+          </div>
+
+          <p class="hint">
+            🔁 Export/Import = pratique si tu changes de téléphone.
+          </p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = "weight-tracker:singlefile:v1";
+      const HEIGHT_M = 1.79; // 179 cm
+
+      /** @type {{date:string, weight:number}[]} */
+      let entries = load();
+
+      const $ = (id) => document.getElementById(id);
+
+      // Inputs
+      const dateEl = $("date");
+      const weightEl = $("weight");
+      const addBtn = $("addBtn");
+
+      // Summary
+      const subtitleEl = $("subtitle");
+      const lastUpdateEl = $("lastUpdate");
+
+      const sLast = $("sLast");
+      const sLastDate = $("sLastDate");
+      const sDelta = $("sDelta");
+      const sDeltaHint = $("sDeltaHint");
+      const sAvg7 = $("sAvg7");
+      const sBmi = $("sBmi");
+      const sBmiHint = $("sBmiHint");
+
+      // BMI fancy
+      const bmiBig = $("bmiBig");
+      const bmiBadge = $("bmiBadge");
+      const bmiNote = $("bmiNote");
+      const bmiMarker = $("bmiMarker");
+
+      // History
+      const listEl = $("list");
+      const countEl = $("count");
+
+      // Actions
+      const exportBtn = $("exportBtn");
+      const importBtn = $("importBtn");
+      const clearBtn = $("clearBtn");
+      const fileEl = $("file");
+
+      // Chart
+      const canvas = $("chart");
+      const ctx = canvas.getContext("2d");
+
+      // Toast
+      const toastEl = $("toast");
+
+      // Init default date: today
+      dateEl.value = toISODate(new Date());
+
+      // Events
+      addBtn.addEventListener("click", onAdd);
+      weightEl.addEventListener("keydown", (e) => { if (e.key === "Enter") onAdd(); });
+
+      exportBtn.addEventListener("click", onExport);
+      importBtn.addEventListener("click", () => fileEl.click());
+      fileEl.addEventListener("change", onImport);
+
+      clearBtn.addEventListener("click", onClear);
+
+      // Initial render
+      renderAll();
+
+      function onAdd(){
+        const date = dateEl.value;
+        const w = parseFloat(String(weightEl.value).replace(",", "."));
+
+        if (!date) return toast("📅 Choisis une date.");
+        if (!Number.isFinite(w) || w <= 0) return toast("⚠️ Entre un poids valide (ex: 70.0).");
+
+        const weight = round1(w);
+
+        const idx = entries.findIndex(e => e.date === date);
+        if (idx >= 0){
+          entries[idx] = { date, weight };
+          toast("✅ Mesure mise à jour.");
+        } else {
+          entries.push({ date, weight });
+          toast("➕ Mesure ajoutée.");
+        }
+
+        entries.sort((a,b) => a.date.localeCompare(b.date));
+        save(entries);
+
+        weightEl.value = "";
+        renderAll();
+      }
+
+      function onDelete(date){
+        entries = entries.filter(e => e.date !== date);
+        save(entries);
+        toast("🗑️ Mesure supprimée.");
+        renderAll();
+      }
+
+      function onEdit(date){
+        const e = entries.find(x => x.date === date);
+        if (!e) return;
+        dateEl.value = e.date;
+        weightEl.value = String(e.weight);
+        weightEl.focus();
+        toast("✏️ Modifie puis clique ‘Ajouter’ (ça remplace la date).");
+      }
+
+      function onClear(){
+        if (!confirm("Tout effacer ?")) return;
+        entries = [];
+        save(entries);
+        toast("🧼 Données effacées.");
+        renderAll();
+      }
+
+      function onExport(){
+        const payload = { version: 1, height_m: HEIGHT_M, entries };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], {type:"application/json"});
+        const url = URL.createObjectURL(blob);
+
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "poids-export.json";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+
+        toast("📦 Export téléchargé.");
+      }
+
+      async function onImport(){
+        const f = fileEl.files?.[0];
+        fileEl.value = "";
+        if (!f) return;
+
+        try{
+          const text = await f.text();
+          const obj = JSON.parse(text);
+
+          const imported = Array.isArray(obj.entries) ? obj.entries : obj;
+          const cleaned = (Array.isArray(imported) ? imported : [])
+            .map(x => ({ date: String(x.date || ""), weight: Number(x.weight) }))
+            .filter(x => /^\\d{4}-\\d{2}-\\d{2}$/.test(x.date) && Number.isFinite(x.weight) && x.weight > 0)
+            .map(x => ({ date: x.date, weight: round1(x.weight) }));
+
+          if (!cleaned.length) return toast("⚠️ Fichier invalide ou vide.");
+
+          // Merge (import overwrites same date)
+          const map = new Map(entries.map(e => [e.date, e.weight]));
+          for (const e of cleaned) map.set(e.date, e.weight);
+
+          entries = [...map.entries()].map(([date, weight]) => ({date, weight}));
+          entries.sort((a,b) => a.date.localeCompare(b.date));
+
+          save(entries);
+          toast("✅ Import réussi.");
+          renderAll();
+        } catch {
+          toast("❌ Impossible de lire ce JSON.");
+        }
+      }
+
+      function renderAll(){
+        subtitleEl.textContent = entries.length
+          ? `📆 Du ${formatFR(entries[0].date)} au ${formatFR(entries.at(-1).date)}`
+          : "Aucune donnée (ajoute ta première mesure 👇)";
+
+        countEl.textContent = `${entries.length} entrées`;
+        lastUpdateEl.textContent = `MAJ: ${new Date().toLocaleString("fr-FR")}`;
+
+        renderSummary();
+        renderList();
+        drawChart();
+      }
+
+      function renderSummary(){
+        const first = entries[0];
+        const last = entries.at(-1);
+
+        // Last
+        sLast.textContent = last ? `${fmt(last.weight)} kg` : "—";
+        sLastDate.textContent = last ? formatFR(last.date) : "—";
+
+        // Delta
+        if (first && last && entries.length >= 2){
+          const d = round1(last.weight - first.weight);
+          const cls = d > 0 ? "up" : d < 0 ? "down" : "flat";
+          sDelta.className = `v delta ${cls}`;
+          sDelta.textContent = (d > 0 ? "+" : "") + fmt(d) + " kg";
+          sDeltaHint.textContent = `(${fmt(first.weight)} → ${fmt(last.weight)})`;
+        } else {
+          sDelta.className = "v";
+          sDelta.textContent = "—";
+          sDeltaHint.textContent = "—";
+        }
+
+        // Avg 7 (last 7 entries)
+        const avg7 = movingAvg(entries, 7);
+        sAvg7.textContent = avg7 ? `${fmt(avg7)} kg` : "—";
+
+        // BMI
+        if (last){
+          const bmi = round1(last.weight / (HEIGHT_M * HEIGHT_M));
+          const info = bmiCategory(bmi);
+
+          sBmi.textContent = fmt(bmi);
+          sBmiHint.textContent = `${info.emoji} ${info.short}`;
+
+          bmiBig.textContent = `${fmt(bmi)} IMC`;
+          bmiBadge.textContent = `${info.emoji} ${info.label}`;
+          bmiBadge.className = `badge ${info.cls}`;
+          bmiNote.textContent = info.note;
+
+          // Marker on scale 15 → 40
+          const min = 15, max = 40;
+          const clamped = Math.min(max, Math.max(min, bmi));
+          const pct = ((clamped - min) / (max - min)) * 100;
+          bmiMarker.style.left = pct + "%";
+        } else {
+          sBmi.textContent = "—";
+          sBmiHint.textContent = "—";
+          bmiBig.textContent = "—";
+          bmiBadge.textContent = "—";
+          bmiBadge.className = "badge";
+          bmiNote.textContent = "Ajoute un poids pour calculer ton IMC 🙂";
+          bmiMarker.style.left = "50%";
+        }
+      }
+
+      function renderList(){
+        listEl.innerHTML = "";
+
+        if (!entries.length){
+          listEl.innerHTML = `<div class="hint">👇 Ajoute une mesure pour commencer.</div>`;
+          return;
+        }
+
+        // newest first
+        const rev = [...entries].reverse();
+
+        for (const e of rev){
+          const row = document.createElement("div");
+          row.className = "row";
+
+          row.innerHTML = `
+            <div class="left">
+              <div class="w">${fmt(e.weight)} kg</div>
+              <div class="date">${formatFR(e.date)}</div>
+            </div>
+            <div class="actions">
+              <button class="iconbtn" data-edit="${e.date}" title="Modifier">✏️</button>
+              <button class="iconbtn" data-del="${e.date}" title="Supprimer">🗑️</button>
+            </div>
+          `;
+
+          row.querySelector("[data-edit]").addEventListener("click", () => onEdit(e.date));
+          row.querySelector("[data-del]").addEventListener("click", () => onDelete(e.date));
+          listEl.appendChild(row);
+        }
+      }
+
+      function drawChart(){
+        // HiDPI crispness
+        const dpr = Math.max(1, window.devicePixelRatio || 1);
+        const cssW = canvas.clientWidth;
+        const cssH = canvas.clientHeight;
+        canvas.width = Math.floor(cssW * dpr);
+        canvas.height = Math.floor(cssH * dpr);
+        ctx.setTransform(dpr,0,0,dpr,0,0);
+
+        ctx.clearRect(0,0,cssW,cssH);
+
+        const pad = {l: 10, r: 10, t: 14, b: 22};
+        const W = cssW - pad.l - pad.r;
+        const H = cssH - pad.t - pad.b;
+
+        if (entries.length < 2){
+          ctx.fillStyle = "rgba(147,164,199,.85)";
+          ctx.font = "12px system-ui";
+          ctx.fillText(entries.length ? "Ajoute au moins 2 mesures pour voir la courbe 📈" : "Aucune donnée.", pad.l, pad.t + 18);
+          return;
+        }
+
+        const ys = entries.map(e => e.weight);
+        let minY = Math.min(...ys);
+        let maxY = Math.max(...ys);
+        const margin = Math.max(0.5, (maxY - minY) * 0.15);
+        minY -= margin; maxY += margin;
+
+        // Grid
+        ctx.strokeStyle = "rgba(255,255,255,.08)";
+        ctx.lineWidth = 1;
+        const gridN = 4;
+        for (let i=0;i<=gridN;i++){
+          const y = pad.t + (H * i / gridN);
+          ctx.beginPath();
+          ctx.moveTo(pad.l, y);
+          ctx.lineTo(pad.l + W, y);
+          ctx.stroke();
+        }
+
+        // Points
+        const pts = entries.map((e, i) => {
+          const x = pad.l + (W * i / (entries.length - 1));
+          const y = pad.t + (H * (1 - (e.weight - minY) / (maxY - minY)));
+          return {x,y, w:e.weight, date:e.date};
+        });
+
+        // Line (smooth)
+        ctx.strokeStyle = "rgba(106,228,255,.95)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (let i=1;i<pts.length;i++){
+          const prev = pts[i-1], cur = pts[i];
+          const mx = (prev.x + cur.x) / 2;
+          ctx.quadraticCurveTo(prev.x, prev.y, mx, (prev.y + cur.y)/2);
+        }
+        ctx.lineTo(pts.at(-1).x, pts.at(-1).y);
+        ctx.stroke();
+
+        // Points dots
+        for (const p of pts){
+          ctx.fillStyle = "rgba(106,228,255,.95)";
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 3.2, 0, Math.PI*2);
+          ctx.fill();
+        }
+
+        // Labels min/max
+        ctx.fillStyle = "rgba(147,164,199,.9)";
+        ctx.font = "12px system-ui";
+        ctx.fillText(`${fmt(maxY)} kg`, pad.l, 12);
+        ctx.fillText(`${fmt(minY)} kg`, pad.l, pad.t + H + 18);
+
+        // Last value bubble
+        const last = pts.at(-1);
+        const text = `${fmt(entries.at(-1).weight)} kg`;
+        ctx.font = "12px system-ui";
+        const tw = ctx.measureText(text).width;
+
+        const bx = Math.min(pad.l + W - (tw + 16), Math.max(pad.l, last.x - tw - 18));
+        const by = Math.max(pad.t, last.y - 26);
+
+        roundRect(ctx, bx, by, tw + 16, 20, 10);
+        ctx.fillStyle = "rgba(18,26,43,.95)";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,.12)";
+        ctx.stroke();
+
+        ctx.fillStyle = "rgba(233,239,255,.95)";
+        ctx.fillText(text, bx + 8, by + 14);
+      }
+
+      function roundRect(ctx, x, y, w, h, r){
+        ctx.beginPath();
+        ctx.moveTo(x+r, y);
+        ctx.arcTo(x+w, y, x+w, y+h, r);
+        ctx.arcTo(x+w, y+h, x, y+h, r);
+        ctx.arcTo(x, y+h, x, y, r);
+        ctx.arcTo(x, y, x+w, y, r);
+        ctx.closePath();
+      }
+
+      function movingAvg(arr, n){
+        if (!arr.length) return null;
+        const slice = arr.slice(-n);
+        const sum = slice.reduce((a,e)=>a+e.weight,0);
+        return round1(sum / slice.length);
+      }
+
+      function bmiCategory(bmi){
+        // Seuils OMS adultes (indicatif)
+        if (bmi < 18.5) return {
+          cls:"under",
+          short:"Bas",
+          label:"Insuffisance pondérale",
+          emoji:"🪶",
+          note:"Focus: énergie + force 💪"
+        };
+        if (bmi < 25) return {
+          cls:"normal",
+          short:"OK",
+          label:"Corpulence normale",
+          emoji:"✅",
+          note:"Zone “bien-être” ✨"
+        };
+        if (bmi < 30) return {
+          cls:"over",
+          short:"↑",
+          label:"Surpoids",
+          emoji:"⚠️",
+          note:"Tendance & habitudes > 1 chiffre 🙂"
+        };
+        return {
+          cls:"obese",
+          short:"⚠️⚠️",
+          label:"Obésité",
+          emoji:"🧯",
+          note:"Selon contexte: avis pro utile 👩‍⚕️"
+        };
+      }
+
+      function load(){
+        try{
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed)) return [];
+          return parsed
+            .map(x => ({date:String(x.date||""), weight:Number(x.weight)}))
+            .filter(x => /^\\d{4}-\\d{2}-\\d{2}$/.test(x.date) && Number.isFinite(x.weight) && x.weight > 0)
+            .map(x => ({date:x.date, weight:round1(x.weight)}))
+            .sort((a,b)=>a.date.localeCompare(b.date));
+        } catch { return []; }
+      }
+
+      function save(arr){
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
+      }
+
+      function toast(msg){
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        clearTimeout(toastEl._t);
+        toastEl._t = setTimeout(() => toastEl.classList.remove("show"), 2000);
+      }
+
+      function toISODate(d){
+        const y = d.getFullYear();
+        const m = String(d.getMonth()+1).padStart(2,"0");
+        const da = String(d.getDate()).padStart(2,"0");
+        return `${y}-${m}-${da}`;
+      }
+
+      function formatFR(iso){
+        const [y,m,d] = iso.split("-").map(Number);
+        const dt = new Date(y, m-1, d);
+        return dt.toLocaleDateString("fr-FR", {weekday:"short", year:"numeric", month:"short", day:"2-digit"});
+      }
+
+      function round1(n){ return Math.round(n*10)/10; }
+
+      function fmt(n){
+        return Number(n).toFixed(1).replace(".", ",");
+      }
+    })();
+  </script>
+</body>
+</html>
+"""
+path = "/mnt/data/suivi_poids_monofichier.html"
+with open(path, "w", encoding="utf-8") as f:
+    f.write(html_content)
+
+path
